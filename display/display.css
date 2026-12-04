@@ -1,28 +1,39 @@
 /*
- * Display components (badge, delta, sparkline, gauge, date chip, score cell, progress).
+ * Display components (badge, delta, sparkline, gauge, date chip, score cell, progress, attention, legend).
  * Tone colours read --ev-<tone> / --ev-<tone>-soft tokens with fallbacks.
  */
-.ev-badge, .ev-badge[data-tone='neutral'] {
+.ev-badge, .ev-badge[data-tone='neutral'],
+.ev-attention[data-tone='neutral'], .ev-legend-item {
   --ev-badge-fg: var(--ev-neutral, var(--ev-muted-foreground, hsl(var(--muted-foreground, 215 16% 47%))));
   --ev-badge-bg: var(--ev-neutral-soft, var(--ev-muted, hsl(var(--muted, 210 40% 96%))));
 }
-.ev-badge[data-tone='positive'] {
+.ev-badge[data-tone='positive'],
+.ev-attention[data-tone='positive'],
+.ev-legend-item[data-tone='positive'] {
   --ev-badge-fg: var(--ev-positive, #16A34A);
   --ev-badge-bg: var(--ev-positive-soft, #DCFCE7);
 }
-.ev-badge[data-tone='negative'] {
+.ev-badge[data-tone='negative'],
+.ev-attention[data-tone='negative'],
+.ev-legend-item[data-tone='negative'] {
   --ev-badge-fg: var(--ev-negative, #DC2626);
   --ev-badge-bg: var(--ev-negative-soft, #FEE2E2);
 }
-.ev-badge[data-tone='warn'] {
+.ev-badge[data-tone='warn'],
+.ev-attention[data-tone='warn'],
+.ev-legend-item[data-tone='warn'] {
   --ev-badge-fg: var(--ev-warn, #CA8A04);
   --ev-badge-bg: var(--ev-warn-soft, #FEF3C7);
 }
-.ev-badge[data-tone='info'] {
+.ev-badge[data-tone='info'],
+.ev-attention[data-tone='info'],
+.ev-legend-item[data-tone='info'] {
   --ev-badge-fg: var(--ev-info, #2563EB);
   --ev-badge-bg: var(--ev-info-soft, #DBEAFE);
 }
-.ev-badge[data-tone='critical'] {
+.ev-badge[data-tone='critical'],
+.ev-attention[data-tone='critical'],
+.ev-legend-item[data-tone='critical'] {
   --ev-badge-fg: var(--ev-critical, #991B1B);
   --ev-badge-bg: var(--ev-critical-soft, #FEE2E2);
 }
@@ -207,4 +218,67 @@ td:has(.ev-score), td:has(.ev-gauge) { text-align: center; }
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   color: var(--ev-muted-foreground, hsl(var(--muted-foreground, 215 16% 47%)));
+}
+
+/* Attention badge and legend reuse the badge's per-tone --ev-badge-fg / --ev-badge-bg. */
+.ev-attention {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 10px 0 4px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ev-badge-fg);
+  background: var(--ev-badge-bg);
+  border: 1px solid color-mix(in srgb, var(--ev-badge-fg) 30%, transparent);
+  border-radius: 999px;
+  text-decoration: none;
+}
+a.ev-attention, button.ev-attention { cursor: pointer; }
+a.ev-attention:hover, button.ev-attention:hover { filter: brightness(0.97); }
+.ev-attention-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-weight: 800;
+  color: var(--ev-info-foreground, #fff);
+  background: var(--ev-badge-fg);
+}
+.ev-attention-count { font-variant-numeric: tabular-nums; }
+.ev-attention-label { font-weight: 500; }
+
+.ev-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--ev-muted-foreground, hsl(var(--muted-foreground, 215 16% 47%)));
+}
+.ev-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.ev-legend-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ev-badge-fg);
+}
+.ev-legend-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }

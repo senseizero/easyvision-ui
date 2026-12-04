@@ -61,6 +61,8 @@ import {
   - [`EasyVisionHint`](#easyvisionhint)
   - [`EasyVisionScoreCell`](#easyvisionscorecell)
   - [`EasyVisionProgress`](#easyvisionprogress)
+  - [`EasyVisionAttention`](#easyvisionattention)
+  - [`EasyVisionLegend`](#easyvisionlegend)
 - [`EasyVisionExportButton`](#easyvisionexportbutton)
   - [What gets exported](#what-gets-exported)
   - [CSV instead of Excel](#csv-instead-of-excel-formatcsv)
@@ -1503,6 +1505,39 @@ A 6px progress bar, simple or stacked. The track is `--ev-muted` (falls back to 
     { value: 7, tone: 'negative', label: 'Missing' },
   ]}
 />
+```
+
+### `EasyVisionAttention`
+
+A 28px pill that says what needs a person ("! 4 fallidas"), for page and module headers. Renders **nothing** (`null`, no empty pill) when `count` is 0, negative or `NaN`. It reuses the badge's tone colours (`--ev-<tone>`, `--ev-<tone>-soft`) and `--ev-info-foreground` for the "!" mark. The "!" is `aria-hidden`; the native `title` and the text read `"{count} {label}"`. It is a link when `href` is set, a `type="button"` button when `onClick` is set, otherwise a plain span.
+
+| prop | type | default | |
+|---|---|---|---|
+| `count` | `number` | — | How many items need attention (required). |
+| `label` | `string` | — | What they are, e.g. `fallidas` (required; translate it yourself). |
+| `tone` | `Tone` | `'negative'` | Colour family. |
+| `href` | `string` | — | Renders an `<a>`. |
+| `onClick` | `() => void` | — | Renders a `<button>` (ignored when `href` is set). |
+
+```tsx
+<EasyVisionAttention count={4} label="fallidas" href="/searches?status=failed" />
+<EasyVisionAttention count={7} label="por validar" tone="warn" onClick={openQueue} />
+```
+
+### `EasyVisionLegend`
+
+A horizontal list (`<ul>`) of dot + label (+ value), for charts and bars. The dot takes the item's `color` if given, else the colour of its `tone` (neutral by default); each `<li>` carries `data-tone`. It wraps on narrow widths.
+
+| prop | type | default | |
+|---|---|---|---|
+| `items` | `{ label: string; tone?: Tone; color?: string; value?: ReactNode }[]` | — | One entry per series (required). `color` is any CSS colour and wins over `tone`. |
+
+```tsx
+<EasyVisionLegend items={[
+  { label: 'Total', tone: 'positive', value: 12 },
+  { label: 'Parcial', tone: 'warn', value: 4 },
+  { label: 'Otros', color: '#7C3AED' },
+]} />
 ```
 
 ---

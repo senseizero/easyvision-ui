@@ -45,6 +45,13 @@ export type {
   EasyVisionProgressProps,
   EasyVisionProgressSegment,
 } from './display/EasyVisionProgress';
+export { EasyVisionAttention } from './display/EasyVisionAttention';
+export type { EasyVisionAttentionProps } from './display/EasyVisionAttention';
+export { EasyVisionLegend } from './display/EasyVisionLegend';
+export type {
+  EasyVisionLegendItem,
+  EasyVisionLegendProps,
+} from './display/EasyVisionLegend';
 export type { Tone } from './display/tone';
 export { toneForShare } from './display/tone';
 export { easyVisionRegistry, getSlice } from './store/registry';
