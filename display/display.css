@@ -1,5 +1,5 @@
 /*
- * Display components (badge, delta, sparkline, gauge, date chip, score cell).
+ * Display components (badge, delta, sparkline, gauge, date chip, score cell, progress).
  * Tone colours read --ev-<tone> / --ev-<tone>-soft tokens with fallbacks.
  */
 .ev-badge, .ev-badge[data-tone='neutral'] {
@@ -173,4 +173,38 @@ td:has(.ev-score), td:has(.ev-gauge) { text-align: center; }
   flex: none;
   border-radius: 50%;
   background: var(--ev-score-fg);
+}
+
+.ev-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.ev-progress-track {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ev-muted, #EBEEF2);
+}
+.ev-progress-fill {
+  flex: none;
+  height: 100%;
+  background: var(--ev-neutral, var(--ev-muted-foreground, hsl(var(--muted-foreground, 215 16% 47%))));
+}
+.ev-progress-fill[data-tone='positive'] { background: var(--ev-positive, #16A34A); }
+.ev-progress-fill[data-tone='negative'] { background: var(--ev-negative, #DC2626); }
+.ev-progress-fill[data-tone='warn'] { background: var(--ev-warn, #CA8A04); }
+.ev-progress-fill[data-tone='info'] { background: var(--ev-info, #2563EB); }
+.ev-progress-fill[data-tone='critical'] { background: var(--ev-critical, #991B1B); }
+.ev-progress-value {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--ev-muted-foreground, hsl(var(--muted-foreground, 215 16% 47%)));
 }

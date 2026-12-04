@@ -60,6 +60,7 @@ import {
   - [`EasyVisionDateChip`](#easyvisiondatechip)
   - [`EasyVisionHint`](#easyvisionhint)
   - [`EasyVisionScoreCell`](#easyvisionscorecell)
+  - [`EasyVisionProgress`](#easyvisionprogress)
 - [`EasyVisionExportButton`](#easyvisionexportbutton)
   - [What gets exported](#what-gets-exported)
   - [CSV instead of Excel](#csv-instead-of-excel-formatcsv)
@@ -1476,6 +1477,32 @@ A 0..1 value as a percentage, tinted by band. Inside a table cell (`<td>`, any t
 ```tsx
 const bands = [{ min: 0.8, tone: 'negative' }, { min: 0.4, tone: 'warn' }, { min: 0, tone: 'neutral' }];
 { field: 'score', header: 'Riesgo', cell: (r) => <EasyVisionScoreCell value={r.score} bands={bands} /> }
+```
+
+### `EasyVisionProgress`
+
+A 6px progress bar, simple or stacked. The track is `--ev-muted` (falls back to `#EBEEF2`), fully rounded; fills read `--ev-<tone>`. Every width is clamped to 0..100 % (`max` of 0 gives empty fills, never `NaN`; in a stacked bar a segment never pushes past the end of the track). Has `role="progressbar"`; `label` is its accessible name.
+
+| prop | type | default | |
+|---|---|---|---|
+| `max` | `number` | — | Value that fills the whole track (required). |
+| `value` | `number` | `0` | Simple bar: the filled amount. Ignored with `segments`. |
+| `tone` | `Tone` | `toneForShare(value / max)` | Simple bar colour. |
+| `segments` | `{ value: number; tone: Tone; label: string }[]` | — | Stacked bar, drawn in order; each segment's native `title` is `"label: value"`. `aria-valuenow` is their sum. |
+| `showValue` | `boolean` | `false` | Prints the value next to the track. |
+| `formatValue` | `(value, max) => string` | `` `${value} de ${max}` `` | Text of `showValue`; pass your own to translate. |
+| `label` | `string` | — | Accessible name. |
+
+```tsx
+<EasyVisionProgress value={10} max={20} showValue label="Coverage" formatValue={(v, m) => `${v} of ${m}`} />
+<EasyVisionProgress
+  max={20}
+  segments={[
+    { value: 6, tone: 'positive', label: 'Covered' },
+    { value: 4, tone: 'warn', label: 'Partial' },
+    { value: 7, tone: 'negative', label: 'Missing' },
+  ]}
+/>
 ```
 
 ---

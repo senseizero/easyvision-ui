@@ -40,6 +40,11 @@ export { EasyVisionScoreCell } from './display/EasyVisionScoreCell';
 export type { EasyVisionScoreCellProps } from './display/EasyVisionScoreCell';
 export { EasyVisionHint } from './display/EasyVisionHint';
 export type { EasyVisionHintProps } from './display/EasyVisionHint';
+export { EasyVisionProgress } from './display/EasyVisionProgress';
+export type {
+  EasyVisionProgressProps,
+  EasyVisionProgressSegment,
+} from './display/EasyVisionProgress';
 export type { Tone } from './display/tone';
 export { toneForShare } from './display/tone';
 export { easyVisionRegistry, getSlice } from './store/registry';
