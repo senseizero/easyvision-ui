@@ -240,6 +240,10 @@ td:has(.ev-score), td:has(.ev-gauge) { text-align: center; }
 }
 a.ev-attention, button.ev-attention { cursor: pointer; }
 a.ev-attention:hover, button.ev-attention:hover { filter: brightness(0.97); }
+.ev-attention:focus-visible {
+  outline: 2px solid var(--ev-ring, var(--ev-info, #2563EB));
+  outline-offset: 2px;
+}
 .ev-attention-mark {
   display: inline-grid;
   place-items: center;

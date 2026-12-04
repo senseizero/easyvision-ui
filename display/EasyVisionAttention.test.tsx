@@ -33,6 +33,11 @@ describe('EasyVisionAttention', () => {
     expect(host.innerHTML).toBe('');
   });
 
+  it('renders nothing for an infinite count', () => {
+    act(() => root.render(<EasyVisionAttention count={Infinity} label="fallidas" />));
+    expect(host.innerHTML).toBe('');
+  });
+
   it('shows count and label, negative by default, with the "!" hidden from assistive tech', () => {
     act(() => root.render(<EasyVisionAttention count={4} label="fallidas" />));
     const el = host.querySelector('.ev-attention')!;

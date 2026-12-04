@@ -16,6 +16,8 @@ export interface EasyVisionProgressProps {
   formatValue?: (value: number, max: number) => string;
 }
 
+const finite = (v: number): number => (Number.isFinite(v) ? Math.max(0, v) : 0);
+
 const percent = (value: number, max: number, room = 100): number => {
   const p = max > 0 ? (value / max) * 100 : 0;
   return Number.isFinite(p) ? Math.min(Math.max(p, 0), room) : 0;
@@ -30,7 +32,7 @@ export function EasyVisionProgress({
   label,
   formatValue = (v, m) => `${v} de ${m}`,
 }: EasyVisionProgressProps) {
-  const total = segments ? segments.reduce((sum, s) => sum + (Number.isFinite(s.value) ? Math.max(0, s.value) : 0), 0) : value;
+  const total = segments ? segments.reduce((sum, s) => sum + finite(s.value), 0) : value;
   let used = 0;
   const parts = segments
     ? segments.map((s) => {

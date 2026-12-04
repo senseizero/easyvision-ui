@@ -15,7 +15,7 @@ export function EasyVisionAttention({
   href,
   onClick,
 }: EasyVisionAttentionProps) {
-  if (!(count > 0)) return null;
+  if (!(Number.isFinite(count) && count > 0)) return null;
   const common = { className: 'ev-attention', 'data-tone': tone, title: `${count} ${label}` };
   const content = (
     <>

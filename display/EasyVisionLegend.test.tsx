@@ -46,6 +46,11 @@ describe('EasyVisionLegend', () => {
     expect(host.querySelector('.ev-legend-value')!.textContent).toBe('12');
   });
 
+  it('renders no value element for an item without value', () => {
+    act(() => root.render(<EasyVisionLegend items={[{ label: 'Total' }]} />));
+    expect(host.querySelector('.ev-legend-value')).toBeNull();
+  });
+
   it('renders an empty list for no items', () => {
     act(() => root.render(<EasyVisionLegend items={[]} />));
     expect(host.querySelectorAll('li')).toHaveLength(0);
