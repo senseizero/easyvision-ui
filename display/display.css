@@ -48,7 +48,7 @@
   border-radius: 999px;
 }
 .ev-badge[data-variant='solid'] {
-  color: #fff;
+  color: var(--ev-info-foreground, #fff);
   background: var(--ev-badge-fg);
 }
 .ev-badge[data-variant='dot'] {
