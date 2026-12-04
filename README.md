@@ -1363,7 +1363,7 @@ interface TableLabels {
 
 ## Display components
 
-Small, stateless presentational pieces for table cells and dashboards. They are plain functions of their props (no `id`, no store), self-contained `.ev-*` CSS, and read only the [tone tokens](#theming) (each with a built-in fallback). `Tone` is exported: `'positive' | 'negative' | 'neutral' | 'info' | 'warn'`. Badge, delta, gauge and date chip are `white-space: nowrap` (the score cell and the sparkline are not), so none of them needs `truncate`; use them inside a column's `cell`. To expose a longer text on hover, set the column's [`tooltip`](#column-sizing-truncation-and-resizing) option, or put an [`EasyVisionHint`](#easyvisionhint) next to it.
+Small, stateless presentational pieces for table cells and dashboards. They are plain functions of their props (no `id`, no store), self-contained `.ev-*` CSS, and read only the [tone tokens](#theming) (each with a built-in fallback). `Tone` is exported: `'positive' | 'negative' | 'neutral' | 'info' | 'warn' | 'critical'`. `toneForShare(share)` maps a 0..1 share to a tone (`>= 0.8` positive, `>= 0.5` warn, otherwise negative, `NaN` included). Badge, delta, gauge and date chip are `white-space: nowrap` (the score cell and the sparkline are not), so none of them needs `truncate`; use them inside a column's `cell`. To expose a longer text on hover, set the column's [`tooltip`](#column-sizing-truncation-and-resizing) option, or put an [`EasyVisionHint`](#easyvisionhint) next to it.
 
 ### `EasyVisionBadge`
 
@@ -1372,7 +1372,7 @@ A label coloured by tone. Reads `--ev-<tone>`, `--ev-<tone>-soft`, `--ev-radius-
 | prop | type | default | |
 |---|---|---|---|
 | `tone` | `Tone` | `'neutral'` | Colour family. |
-| `variant` | `'pill' \| 'dot'` | `'pill'` | `pill`: tinted background; `dot`: text with a leading coloured dot, no background and no horizontal padding. |
+| `variant` | `'pill' \| 'dot' \| 'solid'` | `'pill'` | `pill`: tinted background, 20px high, fully rounded; `solid`: same shape with the tone colour as background and white text; `dot`: text with a leading coloured dot, no background and no horizontal padding. |
 | `title` | `string` | — | Native tooltip. |
 | `className` | `string` | — | Extra class. |
 | `children` | `ReactNode` | — | Content (required). |
@@ -1997,7 +1997,7 @@ Things that bit us during development and are easy to miss at integration time.
   ```
 
   Tokens: `background`, `foreground`, `card[-foreground]`, `popover[-foreground]`, `primary[-foreground]`, `secondary[-foreground]`, `muted[-foreground]`, `accent[-foreground]`, `destructive[-foreground]`, `border`, `input`, `ring`.
-- **Tone tokens** colour the [display components](#display-components). Each is a complete colour (`--ev-<tone>`), with `--ev-<tone>-soft` as its pale background, and has a built-in fallback: `positive` `#16A34A` / `#DCFCE7`, `negative` `#DC2626` / `#FEE2E2`, `warn` `#CA8A04` / `#FEF3C7`, `info` `#2563EB` / `#DBEAFE`; `--ev-info-foreground` (`#fff`) is the text on the solid date chip. `--ev-gauge-1`..`--ev-gauge-4` colour the four segments of the [gauge](#easyvisiongauge) (`#16a34a`, `#EAB308`, `#dc2626`, `#991b1b`). `--ev-neutral` / `--ev-neutral-soft` override the neutral tone, falling back to `--ev-muted-foreground` / `--ev-muted`. `--ev-radius-badge` rounds badges (falls back to `--ev-radius-sm`).
+- **Tone tokens** colour the [display components](#display-components). Each is a complete colour (`--ev-<tone>`), with `--ev-<tone>-soft` as its pale background, and has a built-in fallback: `positive` `#16A34A` / `#DCFCE7`, `negative` `#DC2626` / `#FEE2E2`, `warn` `#CA8A04` / `#FEF3C7`, `info` `#2563EB` / `#DBEAFE`, `critical` `#991B1B` / `#FEE2E2`; `--ev-info-foreground` (`#fff`) is the text on the solid date chip. `--ev-gauge-1`..`--ev-gauge-4` colour the four segments of the [gauge](#easyvisiongauge) (`#16a34a`, `#EAB308`, `#dc2626`, `#991b1b`). `--ev-neutral` / `--ev-neutral-soft` override the neutral tone, falling back to `--ev-muted-foreground` / `--ev-muted`. `--ev-radius-badge` rounds badges (falls back to `--ev-radius-sm`).
 - **Shape and density are tokens too**, each defaulting to the value it always had: `--ev-radius` (controls, menus, popovers), `--ev-radius-sm` (checkboxes, chips), `--ev-radius-card` (cards, table frame), `--ev-shadow-popover`, `--ev-shadow-card`, `--ev-table-font-size`, `--ev-table-header-height`, `--ev-table-cell-py`, `--ev-table-cell-px`, `--ev-table-header-background`, `--ev-table-stripe` (even body rows). Fonts are inherited.
 - **One theme for the whole site.** Point the `--ev-*` tokens at the host's own once, where the host's theme lives; then every theme the host switches to (a `[data-theme]` attribute, `.dark`…) restyles EasyVision with it, with no EasyVision-specific values:
 

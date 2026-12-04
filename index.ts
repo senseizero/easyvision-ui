@@ -41,6 +41,7 @@ export type { EasyVisionScoreCellProps } from './display/EasyVisionScoreCell';
 export { EasyVisionHint } from './display/EasyVisionHint';
 export type { EasyVisionHintProps } from './display/EasyVisionHint';
 export type { Tone } from './display/tone';
+export { toneForShare } from './display/tone';
 export { easyVisionRegistry, getSlice } from './store/registry';
 
 export type { EasyVisionInputProps } from './types/input.types';

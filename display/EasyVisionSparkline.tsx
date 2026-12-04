@@ -5,6 +5,7 @@ const FALLBACK: Record<Tone, string> = {
   negative: '#DC2626',
   warn: '#CA8A04',
   info: '#2563EB',
+  critical: '#991B1B',
   neutral: 'currentColor',
 };
 

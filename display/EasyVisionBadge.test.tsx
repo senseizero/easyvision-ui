@@ -48,4 +48,17 @@ describe('EasyVisionBadge', () => {
     expect(el.getAttribute('title')).toBe('Riesgo');
     expect(el.classList.contains('x')).toBe(true);
   });
+
+  it('renders the solid variant and the critical tone', () => {
+    act(() =>
+      root.render(
+        <EasyVisionBadge tone="critical" variant="solid">
+          Crítica
+        </EasyVisionBadge>,
+      ),
+    );
+    const el = host.querySelector('span.ev-badge')!;
+    expect(el.getAttribute('data-variant')).toBe('solid');
+    expect(el.getAttribute('data-tone')).toBe('critical');
+  });
 });

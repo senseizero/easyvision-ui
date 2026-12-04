@@ -3,7 +3,7 @@ import type { Tone } from './tone';
 
 export interface EasyVisionBadgeProps {
   tone?: Tone;
-  variant?: 'pill' | 'dot';
+  variant?: 'pill' | 'dot' | 'solid';
   title?: string;
   className?: string;
   children: ReactNode;
