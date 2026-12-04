@@ -30,7 +30,7 @@ export function EasyVisionProgress({
   label,
   formatValue = (v, m) => `${v} de ${m}`,
 }: EasyVisionProgressProps) {
-  const total = segments ? segments.reduce((sum, s) => sum + s.value, 0) : value;
+  const total = segments ? segments.reduce((sum, s) => sum + (Number.isFinite(s.value) ? Math.max(0, s.value) : 0), 0) : value;
   let used = 0;
   const parts = segments
     ? segments.map((s) => {

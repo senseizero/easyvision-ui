@@ -99,4 +99,30 @@ describe('EasyVisionProgress', () => {
     render({ value: 10, max: 20 });
     expect(host.querySelector('.ev-progress-value')).toBeNull();
   });
+
+  it('a NaN segment never makes aria-valuenow or the value text NaN', () => {
+    render({
+      max: 20,
+      showValue: true,
+      segments: [
+        { value: 6, tone: 'positive', label: 'a' },
+        { value: NaN, tone: 'warn', label: 'b' },
+      ],
+    });
+    expect(host.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe('6');
+    expect(host.querySelector('.ev-progress-value')!.textContent).toBe('6 de 20');
+    expect(fills().map((f) => f.style.width)).toEqual(['30%', '0%']);
+  });
+
+  it('max > 0 with all-zero segments gives 0% widths', () => {
+    render({
+      max: 20,
+      segments: [
+        { value: 0, tone: 'positive', label: 'a' },
+        { value: 0, tone: 'warn', label: 'b' },
+      ],
+    });
+    expect(fills().map((f) => f.style.width)).toEqual(['0%', '0%']);
+    expect(host.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe('0');
+  });
 });
