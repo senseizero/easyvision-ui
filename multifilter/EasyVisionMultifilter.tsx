@@ -564,6 +564,17 @@ export const EasyVisionMultifilter = forwardRef<
     );
   };
 
+  // Inline in a toolbar: nothing to show must not leave an empty box that adds a gap.
+  const hasContent =
+    prominentSlots.length > 0 ||
+    (editable && availableToAdd.length > 0) ||
+    (performButton && (performPosition === 'inline' || performPosition === 'belowRow')) ||
+    !!savedFilters ||
+    showClear ||
+    pinnedFields.length > 0 ||
+    chipFields.length > 0;
+  if (layout === 'inline' && !hasContent) return null;
+
   return (
     <NamespaceProvider fullId={fullId}>
       <WidgetLabelsContext.Provider

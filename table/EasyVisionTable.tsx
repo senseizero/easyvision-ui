@@ -905,7 +905,7 @@ export function EasyVisionTable<T extends RowData>(props: EasyVisionTableProps<T
         )}
 
         <div className="ev-table-card">
-          {(multifilter || toolbarLeft || toolbarRight || enableRowSelection || showColumnVisibility) && (
+          {(inToolbar || toolbarLeft || toolbarRight || enableRowSelection || showColumnVisibility) && (
             <div className="ev-table-toolbar" data-multifilter={inToolbar ? 'inline' : undefined}>
               <div className="ev-table-toolbar-section">
                 {inToolbar && multifilterNode}

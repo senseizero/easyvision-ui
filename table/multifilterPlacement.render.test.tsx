@@ -82,4 +82,19 @@ describe('multifilterPlacement', () => {
     await draw({ multifilterPlacement: 'toolbar', showColumnVisibility: false });
     expect(host.querySelector('.ev-table-toolbar')).toBeNull();
   });
+
+  it("'above' with a multifilter and nothing else: no toolbar (today's rendering)", async () => {
+    await draw({ multifilter: { id: 'mf', config: CONFIG }, showColumnVisibility: false });
+    expect(host.querySelector('.ev-table-toolbar')).toBeNull();
+  });
+
+  it("'toolbar' with a multifilter that has nothing to show leaves no empty panel", async () => {
+    await draw({
+      multifilterPlacement: 'toolbar',
+      toolbarLeft: <span>x</span>,
+      multifilter: { id: 'mf', config: { fields: [] }, editable: false },
+    });
+    expect(host.querySelector('.ev-mf-panel')).toBeNull();
+    expect(host.querySelector('.ev-table-toolbar-section')!.children.length).toBe(1);
+  });
 });
