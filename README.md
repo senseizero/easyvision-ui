@@ -1477,6 +1477,7 @@ A 0..1 value as a percentage, tinted by band. Inside a table cell (`<td>`, any t
 | `value` | `number \| null \| undefined` | — | Score between 0 and 1. |
 | `bands` | `{ min: number; tone: Tone }[]` | — | The highest `min` the value reaches picks the tone; with no bands the cell is untinted. |
 | `format` | `(v: number) => string` | `78.7 %` style | Text of the value. |
+| `dot` | `boolean` | `true` | Dot before the value when the cell is toned. `false` leaves only the tinted text. |
 
 ```tsx
 const bands = [{ min: 0.8, tone: 'negative' }, { min: 0.4, tone: 'warn' }, { min: 0, tone: 'neutral' }];

@@ -54,4 +54,12 @@ describe('EasyVisionScoreCell', () => {
       render(<EasyVisionScoreCell value={null} bands={bands} />).textContent,
     ).toBe('–');
   });
+  it('dot by default when toned, none with dot={false}', () => {
+    expect(
+      render(<EasyVisionScoreCell value={0.5} bands={bands} />).querySelector('.ev-score-dot'),
+    ).not.toBeNull();
+    const el = render(<EasyVisionScoreCell value={0.5} bands={bands} dot={false} />);
+    expect(el.querySelector('.ev-score-dot')).toBeNull();
+    expect(el.getAttribute('data-tone')).toBe('warn');
+  });
 });
