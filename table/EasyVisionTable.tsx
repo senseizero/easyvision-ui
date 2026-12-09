@@ -108,6 +108,7 @@ export function EasyVisionTable<T extends RowData>(props: EasyVisionTableProps<T
     onDataLoaded,
     multifilter,
     multifilterRef,
+    multifilterPlacement = 'above',
     refetchSignal,
     externalFilter,
     localMatch: localMatchProp,
@@ -879,31 +880,37 @@ export function EasyVisionTable<T extends RowData>(props: EasyVisionTableProps<T
     }
   }, [totalCount, itemsPerPage, page, paginationMode, patch, isApi]);
 
+  const inToolbar = !!multifilter && multifilterPlacement === 'toolbar';
+  const multifilterNode = multifilter && (
+    <EasyVisionMultifilter
+      {...multifilter}
+      layout={multifilter.layout ?? (inToolbar ? 'inline' : 'panel')}
+      performMode={
+        multifilter.performMode === undefined || multifilter.performMode === 'auto'
+          ? isApi
+            ? 'manual'
+            : 'live'
+          : multifilter.performMode
+      }
+      ref={setMultifilterRef}
+      onPerform={handlePerform}
+    />
+  );
+
   return (
     <NamespaceProvider fullId={fullId}>
       <div className={className}>
-        {multifilter && (
-          <div className="ev-table-multifilter">
-            <EasyVisionMultifilter
-              {...multifilter}
-              performMode={
-                multifilter.performMode === undefined ||
-                multifilter.performMode === 'auto'
-                  ? isApi
-                    ? 'manual'
-                    : 'live'
-                  : multifilter.performMode
-              }
-              ref={setMultifilterRef}
-              onPerform={handlePerform}
-            />
-          </div>
+        {multifilter && !inToolbar && (
+          <div className="ev-table-multifilter">{multifilterNode}</div>
         )}
 
         <div className="ev-table-card">
-          {(toolbarLeft || toolbarRight || enableRowSelection || showColumnVisibility) && (
-            <div className="ev-table-toolbar">
-              <div className="ev-table-toolbar-section">{toolbarLeft}</div>
+          {(multifilter || toolbarLeft || toolbarRight || enableRowSelection || showColumnVisibility) && (
+            <div className="ev-table-toolbar" data-multifilter={inToolbar ? 'inline' : undefined}>
+              <div className="ev-table-toolbar-section">
+                {inToolbar && multifilterNode}
+                {toolbarLeft}
+              </div>
               
 
               {enableRowSelection && (() => {

@@ -96,6 +96,7 @@ export const EasyVisionMultifilter = forwardRef<
     showClearAll,
     labels: labelOverrides,
     className,
+    layout = 'panel',
     persist = false,
     clearWhen,
     savedFilters,
@@ -569,7 +570,7 @@ export const EasyVisionMultifilter = forwardRef<
         value={{ removeFilter: labels.removeFilter, removeValue: labels.removeValue }}
       >
       <div className={className}>
-        <div className="ev-mf-panel">
+        <div className="ev-mf-panel" data-layout={layout}>
           {/* Row 1: prominent search bars + add + perform + clear */}
           <div className="ev-mf-row">
             {prominentSlots.map(({ def, removable, isLegacySearchField }) => (
@@ -595,6 +596,7 @@ export const EasyVisionMultifilter = forwardRef<
                     className="ev-mf-add-btn"
                     aria-label={labels.addFilter} />}>
                     <Plus />
+                    {layout === 'inline' && labels.addFilter}
                 </PopoverTrigger>
                 <PopoverContent className="ev-mf-add-popover" align="start">
                   <div className="ev-mf-add-list">

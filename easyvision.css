@@ -1080,6 +1080,33 @@
 .ev-mf-panel > * + * {
   margin-top: 0.5rem;
 }
+/* layout="inline": the panel dissolves into one flex-wrap row (toolbar use). */
+.ev-mf-panel[data-layout="inline"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.ev-mf-panel[data-layout="inline"] > * + * {
+  margin-top: 0;
+}
+.ev-mf-panel[data-layout="inline"] > .ev-mf-row {
+  display: contents;
+}
+.ev-mf-panel[data-layout="inline"] .ev-mf-search-slot {
+  flex: 0 0 var(--ev-mf-search-width, 18rem);
+  min-width: 0;
+  max-width: 100%;
+}
+.ev-mf-panel[data-layout="inline"] .ev-mf-add-btn {
+  width: auto;
+  padding: 0 0.625rem;
+  gap: 0.25rem;
+}
 .ev-mf-row {
   display: flex;
   flex-wrap: wrap;

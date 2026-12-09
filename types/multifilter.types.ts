@@ -192,6 +192,14 @@ export interface MultifilterHandle {
 
 export interface EasyVisionMultifilterProps extends BaseStatefulProps<MultifilterSnapshot> {
   config: MultifilterConfig;
+  /**
+   * `'panel'` (default): the bordered card with its rows. `'inline'`: one
+   * flex-wrap row with no border, padding or background — for a toolbar. The
+   * search slot is `--ev-mf-search-width` wide (default `18rem`) and the add
+   * button shows its label. A table in `multifilterPlacement: 'toolbar'` passes
+   * `'inline'` unless this is set.
+   */
+  layout?: 'panel' | 'inline';
   /** Toggle add/remove (the "+" and X chips). When false, layout is fully static. Default true. */
   editable?: boolean;
   /** Show a Buscar button. Default false. */

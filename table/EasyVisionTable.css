@@ -36,6 +36,17 @@
   gap: 0.5rem;
 }
 
+/* multifilterPlacement="toolbar": the filter row may wrap, the right section
+   (Columnas, Exportar) stays put. */
+.ev-table-toolbar[data-multifilter] {
+  align-items: flex-start;
+}
+.ev-table-toolbar[data-multifilter] > .ev-table-toolbar-section:first-child {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
 /* ---------- Selection banner ---------- */
 .ev-table-sel-banner {
   display: flex;
@@ -197,8 +208,15 @@
   padding-right: 0;
 }
 .ev-table td {
-  padding: var(--ev-table-cell-py, 1rem) var(--ev-table-cell-px, 1rem);
+  /* --ev-table-row-height (unset = today): when set, the row takes that height
+     and the vertical padding drops to 0 (the max() collapses it as soon as the
+     token has a value), so it no longer adds to the row; content stays centred. */
+  padding: max(0px, calc(var(--ev-table-cell-py, 1rem) - 1000 * var(--ev-table-row-height, 0px)))
+    var(--ev-table-cell-px, 1rem);
   vertical-align: middle;
+}
+.ev-table tbody tr {
+  height: var(--ev-table-row-height, auto);
 }
 .ev-table td:has([role=checkbox]) {
   padding-right: 0;

@@ -312,6 +312,12 @@ export interface EasyVisionTableProps<T> extends BaseStatefulProps {
   /** Forwarded to the bound multifilter; lets callers call `perform()` programmatically. */
   multifilterRef?: Ref<MultifilterHandle>;
   /**
+   * Where the multifilter renders. `'above'` (default): a panel over the card.
+   * `'toolbar'`: inside the card's toolbar, first in the left section, before
+   * `toolbarLeft`, as an inline row (see `EasyVisionMultifilterProps.layout`).
+   */
+  multifilterPlacement?: 'above' | 'toolbar';
+  /**
    * Force a refetch in api mode by changing this value. The table also resets
    * `page` to 1 on change, mirroring the multifilter Buscar semantics. Useful
    * when the page drives its own filter UI separate from a bound multifilter.
