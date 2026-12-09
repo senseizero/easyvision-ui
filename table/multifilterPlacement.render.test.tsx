@@ -97,4 +97,22 @@ describe('multifilterPlacement', () => {
     expect(host.querySelector('.ev-mf-panel')).toBeNull();
     expect(host.querySelector('.ev-table-toolbar-section')!.children.length).toBe(1);
   });
+
+  it("'toolbar': search, chip field and toolbarLeft all sit in the left section's flex container", async () => {
+    await draw({
+      multifilterPlacement: 'toolbar',
+      toolbarLeft: <span data-testid="shortcut">x</span>,
+      multifilter: { id: 'mf', config: CONFIG },
+    });
+    const left = host.querySelector('.ev-table-toolbar-section')!;
+    const flexItems = (el: Element): Element[] =>
+      [...el.children].flatMap((c) =>
+        c.matches('[data-mf-layout="inline"], .ev-mf-panel, .ev-mf-row') ? flexItems(c) : [c],
+      );
+    const items = flexItems(left);
+    for (const sel of ['.ev-mf-search-slot', '.ev-mf-add-btn', '[data-testid=shortcut]']) {
+      expect(items.some((el) => el.matches(sel))).toBe(true);
+    }
+    expect(left.querySelector('[data-mf-layout="inline"]')).not.toBeNull();
+  });
 });

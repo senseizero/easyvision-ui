@@ -46,6 +46,10 @@
   flex-wrap: wrap;
   min-width: 0;
 }
+/* toolbarLeft comes after the filter items (search 0, chips 1, add/saved/clear 2). */
+.ev-table-toolbar[data-multifilter] > .ev-table-toolbar-section:first-child > * {
+  order: 3;
+}
 
 /* ---------- Selection banner ---------- */
 .ev-table-sel-banner {

@@ -580,7 +580,7 @@ export const EasyVisionMultifilter = forwardRef<
       <WidgetLabelsContext.Provider
         value={{ removeFilter: labels.removeFilter, removeValue: labels.removeValue }}
       >
-      <div className={className}>
+      <div className={className} data-mf-layout={layout}>
         <div className="ev-mf-panel" data-layout={layout}>
           {/* Row 1: prominent search bars + add + perform + clear */}
           <div className="ev-mf-row">

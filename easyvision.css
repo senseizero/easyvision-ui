@@ -1080,22 +1080,25 @@
 .ev-mf-panel > * + * {
   margin-top: 0.5rem;
 }
-/* layout="inline": the panel dissolves into one flex-wrap row (toolbar use). */
+/* layout="inline": wrapper, panel and rows dissolve (display: contents), so
+   search, chips, add/saved/clear are flex items of whatever row hosts the
+   multifilter (the table toolbar's left section, beside toolbarLeft). Visual
+   order: search, chips, then add / saved / clear. */
+[data-mf-layout="inline"],
 .ev-mf-panel[data-layout="inline"] {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0;
-  background: none;
-  border: 0;
-  border-radius: 0;
-}
-.ev-mf-panel[data-layout="inline"] > * + * {
-  margin-top: 0;
+  display: contents;
 }
 .ev-mf-panel[data-layout="inline"] > .ev-mf-row {
   display: contents;
+}
+.ev-mf-panel[data-layout="inline"] > .ev-mf-row:first-child > * {
+  order: 2;
+}
+.ev-mf-panel[data-layout="inline"] > .ev-mf-row:first-child > .ev-mf-search-slot {
+  order: 0;
+}
+.ev-mf-panel[data-layout="inline"] > .ev-mf-row:not(:first-child) > * {
+  order: 1;
 }
 .ev-mf-panel[data-layout="inline"] .ev-mf-search-slot {
   flex: 0 0 var(--ev-mf-search-width, 18rem);
