@@ -409,59 +409,70 @@ export function EasyVisionTable<T extends RowData>(props: EasyVisionTableProps<T
   const widthsRef = useRef(new Map<string, number>());
   const [pinned, setPinned] = useState<Record<string, number>>({});
   const [autoHidden, setAutoHidden] = useState<ReadonlySet<string>>(NO_AUTO_HIDDEN);
-  // The observer only wakes the measuring: a window resize renders nothing.
-  const [measureTick, setMeasureTick] = useState(0);
+  // The observer only wakes the measuring: a window resize renders nothing,
+  // and the table renders again only if what fits changes. The size the
+  // last measuring saw is kept, so the observer's first call (or one that
+  // reports the same box) does not measure twice.
+  const fitRef = useRef<() => void>(() => {});
+  const measuredBox = useRef('');
   useEffect(() => {
     const el = scrollRef.current;
     if (!fitByHiding || !el || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => setMeasureTick((t) => (t + 1) % 1024));
+    const observer = new ResizeObserver(() => {
+      if (`${el.clientWidth}x${el.clientHeight}` !== measuredBox.current) fitRef.current();
+    });
     observer.observe(el);
     return () => observer.disconnect();
   }, [fitByHiding]);
   useLayoutEffect(() => {
     if (!fitByHiding) return;
-    const container = scrollRef.current;
-    const available = container?.clientWidth ?? 0;
-    // Nothing measured (jsdom, display:none): never hide blindly.
-    if (!container || available === 0) return;
-    const declared = new Set(
-      columns.filter((c) => c.width != null || c.resizable).map((c) => c.field)
-    );
-    if (measureWidest(container, declared, widthsRef.current)) {
-      setPinned(Object.fromEntries(widthsRef.current));
-    }
-    const chosen = columns.filter((c) => !c.exportOnly && isColumnVisible(columnVisibility, c.field));
-    const fit = fitColumns(
-      [
-        ...(enableRowSelection
-          ? [
-              {
-                id: '_select',
-                width: widthsRef.current.get('_select') ?? 36,
-                priority: Infinity,
-                essential: true,
-                hidden: false,
-              },
-            ]
-          : []),
-        ...chosen.map((c, index) => ({
-          id: c.field,
-          width: Math.min(widthsRef.current.get(c.field) ?? 0, c.minWidth ?? Infinity),
-          // Undeclared: right to left. One that started hidden and someone
-          // switched on in the menu outranks every other — last in the queue,
-          // it would never show and the menu would only say «sin sitio».
-          priority:
-            (c.priority ?? -index) +
-            (c.initiallyHidden && slice.columnVisibility[c.field] === true ? ASKED_FOR : 0),
-          essential: index === 0 || c.header === '' || c.header == null,
-          hidden: autoHidden.has(c.field),
-        })),
-      ],
-      available
-    );
-    const next = new Set(chosen.map((c) => c.field).filter((f) => !fit.has(f)));
-    setAutoHidden((current) => (sameSet(current, next) ? current : next));
-    // measureTick is the observer's alarm; rows re-measure every page.
+    const refit = () => {
+      const container = scrollRef.current;
+      const available = container?.clientWidth ?? 0;
+      // Nothing measured (jsdom, display:none): never hide blindly.
+      if (!container || available === 0) return;
+      measuredBox.current = `${available}x${container.clientHeight}`;
+      const declared = new Set(
+        columns.filter((c) => c.width != null || c.resizable).map((c) => c.field)
+      );
+      if (measureWidest(container, declared, widthsRef.current)) {
+        setPinned(Object.fromEntries(widthsRef.current));
+      }
+      const chosen = columns.filter((c) => !c.exportOnly && isColumnVisible(columnVisibility, c.field));
+      const fit = fitColumns(
+        [
+          ...(enableRowSelection
+            ? [
+                {
+                  id: '_select',
+                  width: widthsRef.current.get('_select') ?? 36,
+                  priority: Infinity,
+                  essential: true,
+                  hidden: false,
+                },
+              ]
+            : []),
+          ...chosen.map((c, index) => ({
+            id: c.field,
+            width: Math.min(widthsRef.current.get(c.field) ?? 0, c.minWidth ?? Infinity),
+            // Undeclared: right to left. One that started hidden and someone
+            // switched on in the menu outranks every other — last in the queue,
+            // it would never show and the menu would only say «sin sitio».
+            priority:
+              (c.priority ?? -index) +
+              (c.initiallyHidden && slice.columnVisibility[c.field] === true ? ASKED_FOR : 0),
+            essential: index === 0 || c.header === '' || c.header == null,
+            hidden: autoHidden.has(c.field),
+          })),
+        ],
+        available
+      );
+      const next = new Set(chosen.map((c) => c.field).filter((f) => !fit.has(f)));
+      setAutoHidden((current) => (sameSet(current, next) ? current : next));
+    };
+    fitRef.current = refit;
+    refit();
+    // The observer calls the latest `refit`; rows re-measure every page.
   }, [
     fitByHiding,
     columns,
@@ -469,7 +480,6 @@ export function EasyVisionTable<T extends RowData>(props: EasyVisionTableProps<T
     slice.columnVisibility,
     autoHidden,
     rows,
-    measureTick,
     enableRowSelection,
   ]);
   // What TanStack draws: the person's choice minus what did not fit.
@@ -1301,19 +1311,29 @@ function measureWidest(
   // on one line, would widen them all, and the cache only grows.
   const details = [...table.querySelectorAll<HTMLElement>('tr[data-detail]')];
   for (const row of details) row.style.display = 'none';
-  let grew = false;
-  for (const th of table.querySelectorAll<HTMLElement>('th[data-field]')) {
-    const field = th.dataset.field;
-    if (!field) continue;
-    const fixed = th.style.width;
+  // All the pins lifted at once and read in one layout: at max-content each
+  // column takes its own natural width whatever the others are set to, so it
+  // is the same as lifting them one at a time, without a layout per column.
+  const heads = [...table.querySelectorAll<HTMLElement>('th[data-field]')].filter(
+    (th) => !!th.dataset.field
+  );
+  const fixed = heads.map((th) => th.style.width);
+  heads.forEach((th) => {
+    const field = th.dataset.field!;
     if (field !== '_select' && !declared.has(field)) th.style.width = '';
-    const width = th.offsetWidth;
-    th.style.width = fixed;
-    if (width > (widths.get(field) ?? 0)) {
-      widths.set(field, width);
+  });
+  const measured = heads.map((th) => th.offsetWidth);
+  heads.forEach((th, i) => {
+    th.style.width = fixed[i];
+  });
+  let grew = false;
+  heads.forEach((th, i) => {
+    const field = th.dataset.field!;
+    if (measured[i] > (widths.get(field) ?? 0)) {
+      widths.set(field, measured[i]);
       grew = true;
     }
-  }
+  });
   for (const row of details) row.style.display = '';
   table.style.width = stretched;
   return grew;
