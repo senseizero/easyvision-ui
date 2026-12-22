@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Info } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
+import { ServerTooltip, useIsServerRender } from '../ui/serverTooltip';
 
 export interface EasyVisionHintProps {
   /** Bold first line of the popup. */
@@ -14,7 +15,11 @@ export interface EasyVisionHintProps {
   maxWidth?: number;
 }
 
-/** A small ⓘ that shows a longer text on hover or keyboard focus. */
+/**
+ * A small ⓘ that shows a longer text on hover or keyboard focus. On the
+ * server, where nothing opens it, the same HTML without Base UI
+ * (`ServerTooltip`).
+ */
 export function EasyVisionHint({
   title,
   children,
@@ -22,6 +27,16 @@ export function EasyVisionHint({
   side = 'top',
   maxWidth = 420,
 }: EasyVisionHintProps) {
+  if (useIsServerRender()) {
+    return (
+      <ServerTooltip
+        render={<button type="button" />}
+        props={{ className: 'ev-hint', 'aria-label': label }}
+      >
+        <Info size={16} aria-hidden="true" />
+      </ServerTooltip>
+    );
+  }
   return (
     <Tooltip>
       <TooltipTrigger

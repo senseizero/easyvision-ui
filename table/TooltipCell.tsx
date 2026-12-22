@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
+import { ServerTooltip, useIsServerRender } from '../ui/serverTooltip';
 
 const FOCUSABLE = 'a[href],button,input,select,textarea,[tabindex]';
 // A hint (or any tooltip) inside the cell has its own popup: the cell's waits.
@@ -11,7 +12,8 @@ const NESTED = '.ev-hint,.ev-tooltip-content';
  * (and carries the text as `aria-description`) only when its content has no
  * focusable element of its own: otherwise that element opens the tooltip on
  * focus and describes itself. Hovering or focusing a nested hint shows the
- * hint alone.
+ * hint alone. On the server, where nothing opens it, the same HTML without
+ * Base UI (`ServerTooltip`).
  */
 export function TooltipCell({
   text,
@@ -24,6 +26,7 @@ export function TooltipCell({
   const [selfFocusable, setSelfFocusable] = useState(false);
   const [open, setOpen] = useState(false);
   const nested = useRef(false);
+  const server = useIsServerRender();
 
   useLayoutEffect(() => {
     const none = !ref.current?.querySelector(FOCUSABLE);
@@ -38,6 +41,23 @@ export function TooltipCell({
     setOpen(!inside);
   };
 
+  const tabIndex = selfFocusable ? 0 : undefined;
+  const description = selfFocusable ? text : undefined;
+  if (server) {
+    return (
+      <ServerTooltip
+        render={<div />}
+        props={{
+          className: 'ev-table-cell-truncate-inner',
+          tabIndex,
+          'aria-description': description,
+        }}
+      >
+        {children}
+      </ServerTooltip>
+    );
+  }
+
   return (
     <Tooltip
       open={open}
@@ -47,8 +67,8 @@ export function TooltipCell({
         ref={ref}
         delay={300}
         className="ev-table-cell-truncate-inner"
-        tabIndex={selfFocusable ? 0 : undefined}
-        aria-description={selfFocusable ? text : undefined}
+        tabIndex={tabIndex}
+        aria-description={description}
         onPointerOver={enter}
         onFocus={enter}
         render={<div />}
