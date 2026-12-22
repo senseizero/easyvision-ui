@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
-import { ServerTooltip, useIsServerRender } from '../ui/serverTooltip';
+import { ServerTooltip, onServer } from '../ui/serverTooltip';
 
 const FOCUSABLE = 'a[href],button,input,select,textarea,[tabindex]';
 // A hint (or any tooltip) inside the cell has its own popup: the cell's waits.
@@ -26,7 +26,7 @@ export function TooltipCell({
   const [selfFocusable, setSelfFocusable] = useState(false);
   const [open, setOpen] = useState(false);
   const nested = useRef(false);
-  const server = useIsServerRender();
+  const server = onServer();
 
   useLayoutEffect(() => {
     const none = !ref.current?.querySelector(FOCUSABLE);

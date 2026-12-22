@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Info } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
-import { ServerTooltip, useIsServerRender } from '../ui/serverTooltip';
+import { ServerTooltip, onServer } from '../ui/serverTooltip';
 
 export interface EasyVisionHintProps {
   /** Bold first line of the popup. */
@@ -27,7 +27,7 @@ export function EasyVisionHint({
   side = 'top',
   maxWidth = 420,
 }: EasyVisionHintProps) {
-  if (useIsServerRender()) {
+  if (onServer()) {
     return (
       <ServerTooltip
         render={<button type="button" />}

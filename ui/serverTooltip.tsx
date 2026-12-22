@@ -1,17 +1,16 @@
 import * as React from 'react';
 
-const subscribe = () => () => {};
-
 /**
- * True while React renders on the server (renderToString and the like) or
- * hydrates what the server wrote: only then does it read the server snapshot.
+ * True where there is no real DOM: renderToString on Node, or a server
+ * runtime that only stubs `document` (one that is not a Document node). It is
+ * a property of the place, not of React's phase: the server snapshot of
+ * useSyncExternalStore is also read while the client hydrates, and switching
+ * from it to Base UI right after would make React replace the trigger (new
+ * nodes, the focus lost). The client renders Base UI from the start, over the
+ * same HTML.
  */
-export function useIsServerRender(): boolean {
-  return React.useSyncExternalStore(
-    subscribe,
-    () => false,
-    () => true
-  );
+export function onServer(): boolean {
+  return typeof document === 'undefined' || document.nodeType !== 9;
 }
 
 /** The attribute Base UI puts on every tooltip trigger. */
