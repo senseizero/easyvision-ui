@@ -3,8 +3,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import {
   type ColumnDef,
   type ColumnSizingState,
+  type Row,
   type RowData,
   type SortingState,
+  type Table,
   type VisibilityState,
   flexRender,
   getCoreRowModel,
@@ -232,7 +234,7 @@ export function EasyVisionTable<T extends RowData>(props: EasyVisionTableProps<T
   // moment the user enters scope='all'. Reset on filter change / refetch /
   // leaving 'all'. Only used when `selectAllResolution === 'eager'` and api.
   const [eagerAllIds, setEagerAllIds] = useState<string[] | null>(null);
-  const [eagerAllRows, setEagerAllRows] = useState<T[]>([]);
+  const [eagerAllRows, setEagerAllRows] = useState<T[]>(NO_ROWS);
   const [isResolvingEager, setIsResolvingEager] = useState(false);
   const eagerSeqRef = useRef(0);
 
@@ -315,7 +317,7 @@ export function EasyVisionTable<T extends RowData>(props: EasyVisionTableProps<T
     }
     // Eager mode: invalidate the cached id set on any external refetch.
     setEagerAllIds(null);
-    setEagerAllRows([]);
+    setEagerAllRows(NO_ROWS);
     eagerSeqRef.current++;
     setIsResolvingEager(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -817,13 +819,13 @@ export function EasyVisionTable<T extends RowData>(props: EasyVisionTableProps<T
           isApi
         ) {
           setEagerAllIds(null);
-          setEagerAllRows([]);
+          setEagerAllRows(NO_ROWS);
           void resolveEagerAll();
         }
       } else {
         patch({ selection: { ids: {}, scope: 'page' } });
         setEagerAllIds(null);
-        setEagerAllRows([]);
+        setEagerAllRows(NO_ROWS);
         eagerSeqRef.current++; // cancel any in-flight resolution
         setIsResolvingEager(false);
       }
@@ -849,7 +851,7 @@ export function EasyVisionTable<T extends RowData>(props: EasyVisionTableProps<T
       // Eager mode: invalidate the cached id set whenever the filter changes.
       // The next entry into 'all' scope will re-materialize.
       setEagerAllIds(null);
-      setEagerAllRows([]);
+      setEagerAllRows(NO_ROWS);
       eagerSeqRef.current++;
       setIsResolvingEager(false);
       if (!isFirstAfterMount) patch({ page: 1 });
@@ -1110,153 +1112,26 @@ export function EasyVisionTable<T extends RowData>(props: EasyVisionTableProps<T
                 </TableRow>
               ))}
             </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={allColumns.length} className="ev-table-empty-cell">
-                    <div className="ev-table-spinner-wrapper">
-                      <Loader2 className="ev-table-loading-spinner" />
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : tableInstance.getRowModel().rows.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={allColumns.length} className="ev-table-empty-cell">
-                    <div className="ev-table-empty-state">
-                      <p className="ev-table-empty-text">
-                        {emptyMessage ?? labels.noData}
-                      </p>
-                      {emptyAction}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                tableInstance.getRowModel().rows.map((row) => {
-                  const rid = rowIdOf(row.original);
-                  // For 'all' scope rows are conceptually selected unless excepted.
-                  const isAllSelected =
-                    selection.scope === 'all' && !selection.exceptIds?.[rid];
-                  const highlighted = isRowHighlighted?.(row.original) ?? false;
-                  return (
-                    <React.Fragment key={row.id}>
-                    <TableRow
-                      key={row.id}
-                      data-state={
-                        (row.getIsSelected() || isAllSelected) ? 'selected' : undefined
-                      }
-                      data-highlighted={highlighted ? 'true' : undefined}
-                      className={onRowClick ? 'ev-table-row-clickable' : undefined}
-                      onClick={(e) => {
-                        if (onRowClick && !isFromWithinControl(e)) onRowClick(row.original);
-                      }}
-                    >
-                      {row.getVisibleCells().map((cell) => {
-                        if (cell.column.id === '_select' && selection.scope === 'all') {
-                          return (
-                            <TableCell key={cell.id}>
-                              <Checkbox
-                                checked={!selection.exceptIds?.[rid]}
-                                onCheckedChange={(v) => {
-                                  const exceptIds = { ...(selection.exceptIds ?? {}) };
-                                  if (v) delete exceptIds[rid];
-                                  else exceptIds[rid] = true;
-                                  patch({ selection: { ...selection, exceptIds } });
-                                }}
-                                onClick={(e: React.MouseEvent) => e.stopPropagation()}
-                              />
-                            </TableCell>
-                          );
-                        }
-                        const cellMeta = (cell.column.columnDef.meta ?? {}) as {
-                          largeScreensOnly?: boolean;
-                          width?: string;
-                          truncate?: boolean;
-                          resizable?: boolean;
-                          minWidth?: number;
-                          align?: 'left' | 'center' | 'right';
-                          tooltip?: (row: T) => string | undefined;
-                        };
-                        const cellWidthStyle: React.CSSProperties | undefined =
-                          cellMeta.resizable
-                            ? { width: cell.column.getSize(), minWidth: cell.column.getSize() }
-                            : cellMeta.width
-                            ? { width: cellMeta.width, minWidth: cellMeta.width }
-                            : undefined;
-                        const rendered = flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        );
-                        // For columns with a value (not `type:'ui'`) expose the
-                        // raw value as a native tooltip so truncated content
-                        // stays discoverable. For custom cells whose accessor
-                        // returns a non-string, we just skip the tooltip.
-                        let titleAttr: string | undefined;
-                        if (cellMeta.truncate && cellMeta.tooltip) {
-                          titleAttr = cellMeta.tooltip(row.original);
-                        } else if (cellMeta.truncate) {
-                          try {
-                            const raw = cell.getValue();
-                            if (raw != null && (typeof raw === 'string' || typeof raw === 'number')) {
-                              const s = String(raw);
-                              if (s) titleAttr = s;
-                            }
-                          } catch {
-                            // ui columns or accessors that throw — ignore.
-                          }
-                        }
-                        return (
-                          <TableCell
-                            key={cell.id}
-                            style={cellWidthStyle}
-                            className={[
-                              cellMeta.largeScreensOnly ? 'ev-table-large-only' : '',
-                              cellMeta.truncate ? 'ev-table-cell-truncate' : '',
-                              cellMeta.minWidth ? 'ev-table-wrap' : '',
-                              alignClass(cellMeta.align),
-                            ].filter(Boolean).join(' ') || undefined}
-                          >
-                            {cellMeta.truncate && cellMeta.tooltip ? (
-                              titleAttr ? (
-                                <TooltipCell text={titleAttr}>{rendered}</TooltipCell>
-                              ) : (
-                                <div className="ev-table-cell-truncate-inner">{rendered}</div>
-                              )
-                            ) : cellMeta.truncate ? (
-                              <div
-                                className="ev-table-cell-truncate-inner"
-                                title={titleAttr}
-                              >
-                                {rendered}
-                              </div>
-                            ) : cellMeta.minWidth ? (
-                              // Width 0 that fills the cell: what is inside no
-                              // longer widens the column; it wraps instead.
-                              <div className="ev-table-wrap-fill">{rendered}</div>
-                            ) : (
-                              rendered
-                            )}
-                          </TableCell>
-                        );
-                      })}
-                    </TableRow>
-                    {renderDetail && expandedIds?.includes(rid) && (
-                      // What does not fit in a cell (a text to read) gets a row
-                      // of its own, full width, rendered only while open.
-                      <TableRow
-                        id={getDetailId ? getDetailId(rid) : `${rid}-detail`}
-                        data-detail
-                        className="ev-table-detail-row"
-                      >
-                        <TableCell colSpan={tableInstance.getVisibleLeafColumns().length}>
-                          {renderDetail(row.original)}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </React.Fragment>
-                  );
-                })
-              )}
-            </TableBody>
+            <TableRows<T>
+              table={tableInstance}
+              rows={tableInstance.getRowModel().rows}
+              columns={allColumns}
+              visibility={drawnVisibility}
+              sizing={columnSizing}
+              rowSelection={rowSelection}
+              selection={selection}
+              patch={patch}
+              isLoading={isLoading}
+              emptyMessage={emptyMessage}
+              noData={labels.noData}
+              emptyAction={emptyAction}
+              rowIdOf={rowIdOf}
+              isRowHighlighted={isRowHighlighted}
+              onRowClick={onRowClick}
+              renderDetail={renderDetail}
+              expandedIds={expandedIds}
+              getDetailId={getDetailId}
+            />
             </table>
           </div>
 
@@ -1278,7 +1153,205 @@ export function EasyVisionTable<T extends RowData>(props: EasyVisionTableProps<T
   );
 }
 
+interface TableRowsProps<T extends RowData> {
+  table: Table<T>;
+  rows: Row<T>[];
+  // What the cells read from the table's state: the rows draw again when one
+  // of these changes, and only then (React.memo).
+  columns: ColumnDef<T>[];
+  visibility: VisibilityState;
+  sizing: ColumnSizingState;
+  rowSelection: Record<string, boolean>;
+  selection: TableSliceData['selection'];
+  patch: (partial: Partial<TableSliceData>) => void;
+  isLoading: boolean;
+  emptyMessage: React.ReactNode;
+  noData: string;
+  emptyAction: React.ReactNode;
+  rowIdOf: (row: T) => string;
+  isRowHighlighted: ((row: T) => boolean) | undefined;
+  onRowClick: ((row: T) => void) | undefined;
+  renderDetail: ((row: T) => React.ReactNode) | undefined;
+  expandedIds: string[] | undefined;
+  getDetailId: ((id: string) => string) | undefined;
+}
+
+/**
+ * The body, apart so that what the table renders again for itself alone
+ * (the fit's widths and hidden columns, the toolbar, the footer) does not
+ * render every cell again: a page of rows costs far more than the rest.
+ */
+const TableRows = React.memo(function TableRows<T extends RowData>({
+  table,
+  rows,
+  columns,
+  selection,
+  patch,
+  isLoading,
+  emptyMessage,
+  noData,
+  emptyAction,
+  rowIdOf,
+  isRowHighlighted,
+  onRowClick,
+  renderDetail,
+  expandedIds,
+  getDetailId,
+}: TableRowsProps<T>) {
+  return (
+    <TableBody>
+      {isLoading ? (
+        <TableRow>
+          <TableCell colSpan={columns.length} className="ev-table-empty-cell">
+            <div className="ev-table-spinner-wrapper">
+              <Loader2 className="ev-table-loading-spinner" />
+            </div>
+          </TableCell>
+        </TableRow>
+      ) : rows.length === 0 ? (
+        <TableRow>
+          <TableCell colSpan={columns.length} className="ev-table-empty-cell">
+            <div className="ev-table-empty-state">
+              <p className="ev-table-empty-text">
+                {emptyMessage ?? noData}
+              </p>
+              {emptyAction}
+            </div>
+          </TableCell>
+        </TableRow>
+      ) : (
+        rows.map((row) => {
+          const rid = rowIdOf(row.original);
+          // For 'all' scope rows are conceptually selected unless excepted.
+          const isAllSelected =
+            selection.scope === 'all' && !selection.exceptIds?.[rid];
+          const highlighted = isRowHighlighted?.(row.original) ?? false;
+          return (
+            <React.Fragment key={row.id}>
+            <TableRow
+              key={row.id}
+              data-state={
+                (row.getIsSelected() || isAllSelected) ? 'selected' : undefined
+              }
+              data-highlighted={highlighted ? 'true' : undefined}
+              className={onRowClick ? 'ev-table-row-clickable' : undefined}
+              onClick={(e) => {
+                if (onRowClick && !isFromWithinControl(e)) onRowClick(row.original);
+              }}
+            >
+              {row.getVisibleCells().map((cell) => {
+                if (cell.column.id === '_select' && selection.scope === 'all') {
+                  return (
+                    <TableCell key={cell.id}>
+                      <Checkbox
+                        checked={!selection.exceptIds?.[rid]}
+                        onCheckedChange={(v) => {
+                          const exceptIds = { ...(selection.exceptIds ?? {}) };
+                          if (v) delete exceptIds[rid];
+                          else exceptIds[rid] = true;
+                          patch({ selection: { ...selection, exceptIds } });
+                        }}
+                        onClick={(e: React.MouseEvent) => e.stopPropagation()}
+                      />
+                    </TableCell>
+                  );
+                }
+                const cellMeta = (cell.column.columnDef.meta ?? {}) as {
+                  largeScreensOnly?: boolean;
+                  width?: string;
+                  truncate?: boolean;
+                  resizable?: boolean;
+                  minWidth?: number;
+                  align?: 'left' | 'center' | 'right';
+                  tooltip?: (row: T) => string | undefined;
+                };
+                const cellWidthStyle: React.CSSProperties | undefined =
+                  cellMeta.resizable
+                    ? { width: cell.column.getSize(), minWidth: cell.column.getSize() }
+                    : cellMeta.width
+                    ? { width: cellMeta.width, minWidth: cellMeta.width }
+                    : undefined;
+                const rendered = flexRender(
+                  cell.column.columnDef.cell,
+                  cell.getContext()
+                );
+                // For columns with a value (not `type:'ui'`) expose the
+                // raw value as a native tooltip so truncated content
+                // stays discoverable. For custom cells whose accessor
+                // returns a non-string, we just skip the tooltip.
+                let titleAttr: string | undefined;
+                if (cellMeta.truncate && cellMeta.tooltip) {
+                  titleAttr = cellMeta.tooltip(row.original);
+                } else if (cellMeta.truncate) {
+                  try {
+                    const raw = cell.getValue();
+                    if (raw != null && (typeof raw === 'string' || typeof raw === 'number')) {
+                      const s = String(raw);
+                      if (s) titleAttr = s;
+                    }
+                  } catch {
+                    // ui columns or accessors that throw — ignore.
+                  }
+                }
+                return (
+                  <TableCell
+                    key={cell.id}
+                    style={cellWidthStyle}
+                    className={[
+                      cellMeta.largeScreensOnly ? 'ev-table-large-only' : '',
+                      cellMeta.truncate ? 'ev-table-cell-truncate' : '',
+                      cellMeta.minWidth ? 'ev-table-wrap' : '',
+                      alignClass(cellMeta.align),
+                    ].filter(Boolean).join(' ') || undefined}
+                  >
+                    {cellMeta.truncate && cellMeta.tooltip ? (
+                      titleAttr ? (
+                        <TooltipCell text={titleAttr}>{rendered}</TooltipCell>
+                      ) : (
+                        <div className="ev-table-cell-truncate-inner">{rendered}</div>
+                      )
+                    ) : cellMeta.truncate ? (
+                      <div
+                        className="ev-table-cell-truncate-inner"
+                        title={titleAttr}
+                      >
+                        {rendered}
+                      </div>
+                    ) : cellMeta.minWidth ? (
+                      // Width 0 that fills the cell: what is inside no
+                      // longer widens the column; it wraps instead.
+                      <div className="ev-table-wrap-fill">{rendered}</div>
+                    ) : (
+                      rendered
+                    )}
+                  </TableCell>
+                );
+              })}
+            </TableRow>
+            {renderDetail && expandedIds?.includes(rid) && (
+              // What does not fit in a cell (a text to read) gets a row
+              // of its own, full width, rendered only while open.
+              <TableRow
+                id={getDetailId ? getDetailId(rid) : `${rid}-detail`}
+                data-detail
+                className="ev-table-detail-row"
+              >
+                <TableCell colSpan={table.getVisibleLeafColumns().length}>
+                  {renderDetail(row.original)}
+                </TableCell>
+              </TableRow>
+            )}
+          </React.Fragment>
+          );
+        })
+      )}
+    </TableBody>
+  );
+}) as <T extends RowData>(props: TableRowsProps<T>) => React.ReactElement;
+
 const NO_AUTO_HIDDEN: ReadonlySet<string> = new Set();
+/** The same empty list every time: resetting it when already empty renders nothing. */
+const NO_ROWS: never[] = [];
 /** A column the person switched on in the menu outranks any declared priority. */
 const ASKED_FOR = 1_000_000;
 
