@@ -165,4 +165,65 @@ describe("columnFit: 'hide'", () => {
     await draw();
     expect(headers()).toEqual(['a', 'b', 'c']);
   });
+
+  it('measures again when shown at the same size, if the data changed while hidden', async () => {
+    widths.container = 600;
+    await draw();
+    expect(headers()).toEqual(['a', 'b', 'c']); // 500
+    await resize(0); // display:none
+    widths.c = 300;
+    await draw({ data: [{ ...ROWS[0], c: 'Colossus Mark II' }] });
+    await resize(600); // the same box as before hiding
+    expect(headers()).toEqual(['a', 'b']); // 650 no longer fits
+  });
+
+  it('… or the columns', async () => {
+    widths.container = 600;
+    await draw();
+    await resize(0);
+    widths.d = 150;
+    await draw({ columns: [...COLUMNS, { field: 'd', header: 'Delta' }] });
+    await resize(600);
+    expect(headers()).toEqual(['a', 'b', 'c']); // 650: the last one goes
+  });
+
+  // What each header measured saw lifted (no width of its own) when it was read.
+  function logReads() {
+    const reads: string[] = [];
+    const own = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth')!;
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        const field = this.getAttribute('data-field');
+        const lifted = [...document.querySelectorAll<HTMLElement>('th[data-field]')]
+          .filter((th) => th.style.width === '')
+          .map((th) => th.dataset.field)
+          .join('');
+        if (field) reads.push(`${field}:${lifted}`);
+        return own.get!.call(this);
+      },
+    });
+    return reads;
+  }
+
+  it('measures every column in one go, and not again for the same box', async () => {
+    widths.container = 1000;
+    await draw();
+    const reads = logReads();
+    act(() => fireResize()); // the observer's first call: the box it measured
+    await flush();
+    expect(reads).toEqual([]);
+    await draw({ data: [{ ...ROWS[0], a: 'Ada Lovelace' }] });
+    expect(reads).toEqual(['a:abc', 'b:abc', 'c:abc']); // all lifted at once
+  });
+
+  it('with a width in %, which depends on the others, one at a time and on every call, as before', async () => {
+    widths.container = 1000;
+    const columns = [...COLUMNS, { field: 'd', header: 'Delta', width: '15%' }];
+    await draw({ columns });
+    const reads = logReads();
+    act(() => fireResize());
+    await flush();
+    expect(reads).toEqual(['a:a', 'b:b', 'c:c', 'd:']); // the rest pinned
+  });
 });

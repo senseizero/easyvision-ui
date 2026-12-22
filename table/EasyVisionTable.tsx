@@ -414,7 +414,9 @@ export function EasyVisionTable<T extends RowData>(props: EasyVisionTableProps<T
   // The observer only wakes the measuring: a window resize renders nothing,
   // and the table renders again only if what fits changes. The size the
   // last measuring saw is kept, so the observer's first call (or one that
-  // reports the same box) does not measure twice.
+  // reports the same box) does not measure twice: measuring again would give
+  // the same. Not when the widths depend on each other (see measureWidest):
+  // then every call measures, as it always did.
   const fitRef = useRef<() => void>(() => {});
   const measuredBox = useRef('');
   useEffect(() => {
@@ -431,15 +433,19 @@ export function EasyVisionTable<T extends RowData>(props: EasyVisionTableProps<T
     const refit = () => {
       const container = scrollRef.current;
       const available = container?.clientWidth ?? 0;
-      // Nothing measured (jsdom, display:none): never hide blindly.
-      if (!container || available === 0) return;
-      measuredBox.current = `${available}x${container.clientHeight}`;
+      // Nothing measured (jsdom, display:none): never hide blindly. Whatever
+      // changes meanwhile, it measures again when it shows, even at the same size.
+      if (!container || available === 0) {
+        measuredBox.current = '';
+        return;
+      }
+      const box = `${available}x${container.clientHeight}`;
       const declared = new Set(
         columns.filter((c) => c.width != null || c.resizable).map((c) => c.field)
       );
-      if (measureWidest(container, declared, widthsRef.current)) {
-        setPinned(Object.fromEntries(widthsRef.current));
-      }
+      const { grew, apart } = measureWidest(container, declared, widthsRef.current);
+      if (grew) setPinned(Object.fromEntries(widthsRef.current));
+      measuredBox.current = apart ? '' : box;
       const chosen = columns.filter((c) => !c.exportOnly && isColumnVisible(columnVisibility, c.field));
       const fit = fitColumns(
         [
@@ -1363,7 +1369,8 @@ function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
 
 /**
  * Keeps in `widths` the widest each column has painted and says whether one
- * grew. Measured at NATURAL width: a table stretched to its container makes
+ * grew, and whether they were measured apart (their widths depend on each
+ * other). Measured at NATURAL width: a table stretched to its container makes
  * its columns add up to exactly the space available, so «nothing else fits»
  * by construction and a hidden column never came back. `max-content`, not
  * `auto`: at `auto` a table that does not fit squeezes its wrapping cells. The
@@ -1375,30 +1382,48 @@ function measureWidest(
   container: HTMLElement,
   declared: ReadonlySet<string>,
   widths: Map<string, number>
-): boolean {
+): { grew: boolean; apart: boolean } {
   const table = container.querySelector<HTMLTableElement>('table');
-  if (!table) return false;
+  if (!table) return { grew: false, apart: false };
   const stretched = table.style.width;
   table.style.width = 'max-content';
   // An open row's detail spans every column: measured at max-content its text,
   // on one line, would widen them all, and the cache only grows.
   const details = [...table.querySelectorAll<HTMLElement>('tr[data-detail]')];
   for (const row of details) row.style.display = 'none';
-  // All the pins lifted at once and read in one layout: at max-content each
-  // column takes its own natural width whatever the others are set to, so it
-  // is the same as lifting them one at a time, without a layout per column.
   const heads = [...table.querySelectorAll<HTMLElement>('th[data-field]')].filter(
     (th) => !!th.dataset.field
   );
-  const fixed = heads.map((th) => th.style.width);
-  heads.forEach((th) => {
+  const lift = (th: HTMLElement) => {
     const field = th.dataset.field!;
     if (field !== '_select' && !declared.has(field)) th.style.width = '';
-  });
-  const measured = heads.map((th) => th.offsetWidth);
-  heads.forEach((th, i) => {
-    th.style.width = fixed[i];
-  });
+  };
+  // At max-content each column takes its natural width whatever the others
+  // are pinned to, so lifting every pin at once and reading them in one layout
+  // gives what lifting them one at a time gives, without a layout per column.
+  // Unless the widths depend on each other: a width in % (of a table as wide
+  // as the rest) or a cell over several columns (the empty or loading row),
+  // which shares its width among them. Then apart, one at a time, as always.
+  const apart =
+    heads.some((th) => `${th.style.width} ${th.style.minWidth}`.includes('%')) ||
+    !!table.querySelector('tr:not([data-detail]) > [colspan]:not([colspan="1"])');
+  let measured: number[];
+  if (!apart) {
+    const fixed = heads.map((th) => th.style.width);
+    heads.forEach(lift);
+    measured = heads.map((th) => th.offsetWidth);
+    heads.forEach((th, i) => {
+      th.style.width = fixed[i];
+    });
+  } else {
+    measured = heads.map((th) => {
+      const fixed = th.style.width;
+      lift(th);
+      const width = th.offsetWidth;
+      th.style.width = fixed;
+      return width;
+    });
+  }
   let grew = false;
   heads.forEach((th, i) => {
     const field = th.dataset.field!;
@@ -1409,5 +1434,5 @@ function measureWidest(
   });
   for (const row of details) row.style.display = '';
   table.style.width = stretched;
-  return grew;
+  return { grew, apart };
 }
